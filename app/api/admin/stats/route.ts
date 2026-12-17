@@ -28,9 +28,13 @@ export async function GET() {
       .get(),
   ]);
 
-  const users = usersSnap.docs.map((d) => d.data()) as Array<{ plan?: string; createdAt?: string }>;
+  const users = usersSnap.docs.map((d) => d.data()) as Array<{ plan?: string; createdAt?: string; email?: string; paddleSubscriptionId?: string }>;
   const proCount = users.filter((u) => u.plan === 'pro').length;
   const freeCount = users.length - proCount;
+  // Only REAL paying subscribers count toward MRR — i.e. Pro users with an
+  // actual Paddle subscription. Manually-granted Pro (owner/comp accounts) have
+  // no paddleSubscriptionId and must NOT be counted as revenue.
+  const payingProCount = users.filter((u) => u.plan === 'pro' && !!u.paddleSubscriptionId).length;
   const newUsersThisMonth = users.filter((u) => (u.createdAt ?? '') >= startOfMonth).length;
 
   const reportsThisMonth = reportsMonthSnap.docs.map((d) => d.data());
@@ -39,13 +43,13 @@ export async function GET() {
   const costLastMonth = reportsLastMonthSnap.docs.reduce((s, d) => s + (Number(d.data()['costUSD']) || 0), 0);
 
   return NextResponse.json({
-    users: { total: users.length, free: freeCount, pro: proCount, newThisMonth: newUsersThisMonth },
+    users: { total: users.length, free: freeCount, pro: proCount, payingPro: payingProCount, newThisMonth: newUsersThisMonth },
     reports: {
       thisMonth: reportsThisMonth.length,
       today: reportsTodaySnap.size,
       lastMonth: reportsLastMonthSnap.size,
     },
     costs: { thisMonth: costThisMonth, lastMonth: costLastMonth, avgPerReport: avgCostPerReport },
-    revenue: { mrr: proCount * 19 },
+    revenue: { mrr: payingProCount * 19 },
   });
 }

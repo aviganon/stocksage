@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useAuth } from '@/components/auth/auth-provider';
 
 interface Stats {
-  users: { total: number; free: number; pro: number; newThisMonth: number };
+  users: { total: number; free: number; pro: number; payingPro: number; newThisMonth: number };
   reports: { thisMonth: number; today: number; lastMonth: number };
   costs: { thisMonth: number; lastMonth: number; avgPerReport: number };
   revenue: { mrr: number };
@@ -77,9 +77,9 @@ export default function AdminPage() {
       <section className="mb-8">
         <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">הכנסות ומשתמשים</h2>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <StatCard label="MRR" value={`$${stats.revenue.mrr}`} sub={`${stats.users.pro} Pro × $19`} color="green" />
+          <StatCard label="MRR (משלמים בלבד)" value={`$${stats.revenue.mrr}`} sub={`${stats.users.payingPro} מנויים משלמים × $19`} color={stats.revenue.mrr > 0 ? 'green' : 'yellow'} />
           <StatCard label="סה״כ משתמשים" value={String(stats.users.total)} sub={`+${stats.users.newThisMonth} החודש`} />
-          <StatCard label="Pro" value={String(stats.users.pro)} sub={`${stats.users.free} חינמיים`} color="indigo" />
+          <StatCard label="Pro" value={String(stats.users.pro)} sub={`${stats.users.payingPro} משלמים · ${stats.users.pro - stats.users.payingPro} ידני`} color="indigo" />
           <StatCard label="חדשים החודש" value={String(stats.users.newThisMonth)} />
         </div>
       </section>
@@ -109,7 +109,7 @@ export default function AdminPage() {
             label="רווח נקי (MRR − עלות AI)"
             value={`$${(stats.revenue.mrr - stats.costs.thisMonth).toFixed(2)}`}
             sub={`$${stats.revenue.mrr} − $${stats.costs.thisMonth.toFixed(2)}`}
-            color="green"
+            color={(stats.revenue.mrr - stats.costs.thisMonth) > 0 ? 'green' : 'red'}
           />
         </div>
       </section>
